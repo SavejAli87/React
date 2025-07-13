@@ -1,0 +1,184 @@
+Front-End
+Setting Up the Project:
+
+Create a new React project using create-react-app:
+
+sh
+npx create-react-app task-manager
+cd task-manager
+npm install tailwindcss
+npx tailwindcss init
+Tailwind CSS Configuration:
+
+Add Tailwind CSS to your project by configuring the tailwind.config.js file and adding Tailwind's directives to your CSS file.
+
+Creating the Components:
+
+App.js:
+
+jsx
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+
+function App() {
+  const [tasks, setTasks] = useState([]);
+  const [newTask, setNewTask] = useState({ name: '', description: '' });
+
+  useEffect(() => {
+    fetchTasks();
+  }, []);
+
+  const fetchTasks = async () => {
+    const response = await axios.get('/api/tasks');
+    setTasks(response.data);
+  };
+
+  const addTask = async (e) => {
+    e.preventDefault();
+    await axios.post('/api/tasks', newTask);
+    setNewTask({ name: '', description: '' });
+    fetchTasks();
+  };
+
+  const deleteTask = async (id) => {
+    await axios.delete(`/api/tasks/${id}`);
+    fetchTasks();
+  };
+
+  return (
+    <div className="container mx-auto p-4">
+      <h1 className="text-2xl font-bold">Task Manager</h1>
+      <form onSubmit={addTask} className="my-4">
+        <input
+          type="text"
+          value={newTask.name}
+          onChange={(e) => setNewTask({ ...newTask, name: e.target.value })}
+          placeholder="Task Name"
+          className="border p-2"
+        />
+        <input
+          type="text"
+          value={newTask.description}
+          onChange={(e) => setNewTask({ ...newTask, description: e.target.value })}
+          placeholder="Task Description"
+          className="border p-2 ml-2"
+        />
+        <button type="submit" className="bg-blue-500 text-white p-2 ml-2">Add Task</button>
+      </form>
+      <ul>
+        {tasks.map((task) => (
+          <li key={task.id} className="my-2">
+            <span>{task.name} - {task.description}</span>
+            <button onClick={() => deleteTask(task.id)} className="bg-red-500 text-white p-2 ml-2">Delete</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default App;
+Back-End
+Set up Spring Boot Project:
+
+Use Spring Initializr to create a new project with the following dependencies: Spring Web, Spring Data JPA, H2 Database.
+
+Entity Class:
+
+Task.java:
+
+java
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+
+@Entity
+public class Task {
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+    private String name;
+    private String description;
+
+    // Getters and Setters
+}
+Repository Interface:
+
+TaskRepository.java:
+
+java
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface TaskRepository extends JpaRepository<Task, Long> {
+}
+Service Class:
+
+TaskService.java:
+
+java
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class TaskService {
+    @Autowired
+    private TaskRepository taskRepository;
+
+    public List<Task> getAllTasks() {
+        return taskRepository.findAll();
+    }
+
+    public Task saveTask(Task task) {
+        return taskRepository.save(task);
+    }
+
+    public void deleteTask(Long id) {
+        taskRepository.deleteById(id);
+    }
+}
+Controller Class:
+
+TaskController.java:
+
+java
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/tasks")
+public class TaskController {
+    @Autowired
+    private TaskService taskService;
+
+    @GetMapping
+    public List<Task> getAllTasks() {
+        return taskService.getAllTasks();
+    }
+
+    @PostMapping
+    public Task createTask(@RequestBody Task task) {
+        return taskService.saveTask(task);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteTask(@PathVariable Long id) {
+        taskService.deleteTask(id);
+    }
+}
+Application Properties:
+
+application.properties:
+
+properties
+spring.h2.console.enabled=true
+spring.datasource.url=jdbc:h2:mem:testdb
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=password
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+Now you have a basic full stack web application. You can run the Spring Boot back-end application and the React front-end application. The React app will interact with the Spring Boot API to add and delete tasks, and the tasks will be stored in an H2 in-memory database.
